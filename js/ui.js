@@ -1,6 +1,9 @@
 (() => {
   const root = document.documentElement;
-  const logo = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" aria-hidden="true"><g transform="translate(4 -1)"><circle cx="28" cy="30" r="16"/><path d="M44 14v38"/><circle cx="28" cy="30" r="3" fill="currentColor" stroke="none"/></g></svg>';
+  const now = new Date();
+  const xmas = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 14) || /[?&]xmas\b/.test(location.search);
+  const hat = '<g class="hat" transform="translate(0 2) rotate(-14 31 11)" stroke="none"><path class="hat-red" d="M15 11C17-2 26-10 38-10C46-10 51-5 53 2L49 4C46-1 43-2 41 0C39 3 41 7 46 11Z"/><path class="hat-fold" d="M38-10C46-10 51-5 53 2L49 4C47 0 45-2 42-1C44-5 42-9 38-10Z"/><rect class="hat-fur" x="12" y="7" width="37" height="8" rx="4"/><circle class="hat-fur" cx="52" cy="4" r="4.4"/></g>';
+  const logo = `<svg viewBox="0 0 64 64" overflow="visible" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" aria-hidden="true"><g transform="translate(4 -1)"><circle cx="28" cy="30" r="16"/><path d="M44 14v38"/><circle cx="28" cy="30" r="3" fill="currentColor" stroke="none"/></g>${xmas ? hat : ''}</svg>`;
   const app = document.body.dataset.page === 'app';
   const ext = 'target="_blank" rel="noopener"';
   const R = root.dataset.root || '';
@@ -14,6 +17,48 @@
 
   document.getElementById('top').innerHTML = `<div class="bar wrap"><a class="brand" href="${HOME}">${logo}<span>analytics</span></a><div class="bar-r">${app ? '<button class="chip who" id="who" type="button"></button><button class="btn sm" id="out" type="button"><i class="bx bx-log-out"></i><span data-i18n="out">Sign out</span></button>' + bell : ''}<button class="icon-btn" id="theme" type="button"><i class="bx bx-sun"></i></button></div></div>`;
   document.getElementById('bottom').innerHTML = `<div class="foot wrap"><span>© 2026 cq analytics</span><nav class="links"><a href="${R}legal/?doc=privacy" ${ext} data-i18n="priv">Privacy</a><a href="${R}legal/?doc=terms" ${ext} data-i18n="tos">Terms</a></nav><div class="select" id="lang"><button class="select-btn" type="button" aria-haspopup="listbox" aria-expanded="false"><i class="bx bx-globe"></i><span id="langName">English</span><i class="bx bx-chevron-up"></i></button><ul class="select-list" role="listbox" hidden></ul></div></div>`;
+
+  const snow = () => {
+    const cv = document.createElement('canvas');
+    cv.className = 'snow';
+    document.body.prepend(cv);
+    const ctx = cv.getContext('2d');
+    let w = 0, h = 0, raf = 0;
+    const flakes = [];
+    const mk = any => ({ x: Math.random() * w, y: any ? Math.random() * h : -6, r: .8 + Math.random() * 1.8, v: .25 + Math.random() * .6, s: Math.random() * 6.28, d: .3 + Math.random() * .5 });
+    const size = () => {
+      const r = devicePixelRatio || 1;
+      w = innerWidth; h = innerHeight;
+      cv.width = w * r; cv.height = h * r;
+      ctx.setTransform(r, 0, 0, r, 0, 0);
+      const n = Math.min(70, Math.round(w / 22));
+      while (flakes.length < n) flakes.push(mk(true));
+      flakes.length = n;
+    };
+    const tick = () => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = root.dataset.theme === 'dark' ? 'rgba(255,255,255,.5)' : 'rgba(120,138,165,.38)';
+      ctx.beginPath();
+      flakes.forEach((f, i) => {
+        f.y += f.v * f.r * .6 + .15; f.s += .01; f.x += Math.sin(f.s) * f.d * .4;
+        if (f.y > h + 6) flakes[i] = mk(false);
+        ctx.moveTo(f.x + f.r, f.y); ctx.arc(f.x, f.y, f.r, 0, 6.29);
+      });
+      ctx.fill();
+      raf = requestAnimationFrame(tick);
+    };
+    size();
+    addEventListener('resize', size);
+    document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden) raf = requestAnimationFrame(tick); });
+    raf = requestAnimationFrame(tick);
+  };
+  if (xmas) {
+    root.classList.add('xmas');
+    if (!app) {
+      document.querySelector('#top .bar').insertAdjacentHTML('beforeend', '<div class="lights">' + '<i></i>'.repeat(44) + '</div>');
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { root.classList.add('snowy'); snow(); }
+    }
+  }
 
   document.querySelectorAll('a[href*="legal/"]').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
 
