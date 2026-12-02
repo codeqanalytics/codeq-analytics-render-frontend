@@ -45,10 +45,10 @@
       });
 
       if (!response.ok) {
-        console.error('[codeq] Событие не записано:', response.status, await response.text());
+        console.error('[cq analytics] Событие не записано:', response.status, await response.text());
       }
     } catch (error) {
-      console.error('[codeq] Ошибка отправки события:', error);
+      console.error('[cq analytics] Ошибка отправки события:', error);
     }
   };
 
@@ -68,6 +68,6 @@
   addEventListener('popstate', () => setTimeout(() => send(), 0));
   addEventListener('hashchange', () => setTimeout(() => send(), 0));
 
-  window.codeq = send;
+  window.cq = window.codeq = send;
   send();
 })();

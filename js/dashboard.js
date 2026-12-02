@@ -1,7 +1,14 @@
 (async () => {
+  const introCards = root => {
+    if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    root.querySelectorAll('.view').forEach(v => v.querySelectorAll('.card, .sgroup, .new-grid > *').forEach((c, i) => c.style.setProperty('--i', Math.min(i, 8))));
+    root.classList.remove('intro'); void root.offsetWidth; root.classList.add('intro');
+    setTimeout(() => root.classList.remove('intro'), 1100);
+  };
   const finishBoot = () => {
     const boot = document.getElementById('boot');
     if (boot.hidden || boot.classList.contains('out')) return;
+    introCards(document.getElementById('ws'));
     boot.classList.add('out');
     setTimeout(() => { boot.hidden = true; }, 260);
   };
@@ -48,8 +55,6 @@
   const meta = () => user.user_metadata || {};
   const myName = () => meta().cq_name || meta().full_name || meta().name || user.email || '';
   const myAvatar = () => { const a = meta().cq_avatar; return a === 'none' ? '' : a || meta().avatar_url || meta().picture || ''; };
-  // Кэш уже загруженных картинок: повторная отрисовка берёт копию из памяти синхронно,
-  // поэтому нет промежуточного кадра с глобусом/буквой (мигания).
   const picCache = new Map();
   const pic = (url, done, min = 1) => {
     const hit = picCache.get(url);
@@ -93,7 +98,7 @@
   const paintAva = (el, s) => {
     const url = /^https?:\/\//.test(s?.icon || '') ? s.icon : '';
     el.dataset.want = url;
-    if (url && el.dataset.shown === url && el.firstElementChild?.tagName === 'IMG') return; // уже показан этот фавикон
+    if (url && el.dataset.shown === url && el.firstElementChild?.tagName === 'IMG') return;
     const put = img => {
       if (!el.isConnected || el.dataset.want !== url) return;
       el.dataset.shown = url; el.className = 'ava has-icon'; el.replaceChildren(img);
@@ -322,8 +327,8 @@
     stepper($('vStep'), 1);
     $('vcode').textContent = snippet(s.id);
     $('vHome').innerHTML = esc(t('vWhereD')).replace('{u}', `<b>https://${esc(s.domain)}/</b>`);
-    $('dnsN').textContent = '_codeq.' + s.domain; $('dnsV').textContent = 'codeq-verify=' + s.id;
-    $('dnsNHint').innerHTML = esc(t('dnsNHint')).replace('{n}', '<code>_codeq</code>');
+    $('dnsN').textContent = '_cq.' + s.domain; $('dnsV').textContent = 'cq-verify=' + s.id;
+    $('dnsNHint').innerHTML = esc(t('dnsNHint')).replace('{n}', '<code>_cq</code>');
   };
 
   const renderSettings = () => {
@@ -595,8 +600,6 @@
   const parse = () => { let r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]; if (r === 'account') r = 'profile'; return ROUTES.includes(r) ? r : 'overview'; };
   const go = r => { if (location.hash !== '#/' + r) location.hash = '#/' + r; else show(); };
 
-  let firstOpen = true;
-
   function show() {
     route = parse();
     if (!sites.length && route !== 'profile') route = 'new';
@@ -614,21 +617,9 @@
     });
     $('tools').hidden = !(s?.verified && STAT_VIEWS.includes(route));
 
-    document.querySelectorAll('[data-view]').forEach(v => {
-      const on = v.dataset.view === view;
-      v.hidden = !on;
-      if (on && firstOpen) {
-        v.classList.remove('enter');
-        void v.offsetWidth;
-        v.classList.add('enter');
-        setTimeout(() => v.classList.remove('enter'), 300);
-      } else if (!on) {
-        v.classList.remove('enter');
-      }
-    });
-    firstOpen = false;
+    document.querySelectorAll('[data-view]').forEach(v => { v.hidden = v.dataset.view !== view; });
 
-    document.title = `${t({ overview: 'nOv', pages: 'nPg', sources: 'nSrc', audience: 'nAud', tech: 'nTech', settings: 'nSet', profile: 'prH', new: 'add' }[route])} · codeq analytics`;
+    document.title = `${t({ overview: 'nOv', pages: 'nPg', sources: 'nSrc', audience: 'nAud', tech: 'nTech', settings: 'nSet', profile: 'prH', new: 'add' }[route])} · cq analytics`;
     if (view !== 'settings') { closeDz(); closeMove(); closeOwn(); }
     renderView(view);
     closeSwitcher();
@@ -868,7 +859,7 @@
     const s = site(); if (!s) return;
     const d = normDomain($('mvDom').value) || '…';
     $('mvHint').innerHTML = esc(t('mvHint'))
-      .replace('{n}', `<code>_codeq.${esc(d)}</code>`).replace('{v}', `<code>codeq-verify=${esc(s.id)}</code>`);
+      .replace('{n}', `<code>_cq.${esc(d)}</code>`).replace('{v}', `<code>cq-verify=${esc(s.id)}</code>`);
   };
   const closeMove = () => { $('mvRow').hidden = true; $('mvOpen').hidden = !isOwner(site()); $('mvDom').value = ''; say($('mvMsg'), ''); };
   $('mvOpen').onclick = () => { $('mvRow').hidden = false; $('mvOpen').hidden = true; mvHint(); syncMove(); setTimeout(() => $('mvDom').focus(), 30); };
